@@ -136,7 +136,8 @@ void main() {
           return _json({'success': true, 'credentialId': 'cred_1'});
         });
         final api = PasskeyApiClient(
-          projectBaseUrl: 'https://api-passkey.swepay.com.br/v1/projects/proj_x',
+          projectBaseUrl:
+              'https://api-passkey.swepay.com.br/v1/projects/proj_x',
           httpClient: mock,
         );
 

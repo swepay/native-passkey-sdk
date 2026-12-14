@@ -83,8 +83,10 @@ void main() {
     });
   });
 
-  group('PasskeyApiClient — ticket de registro (SPEC-passkey-0004, SWP-73)', () {
-    test('beginRegistration envia ticketId quando ticket é informado', () async {
+  group('PasskeyApiClient — ticket de registro (SPEC-passkey-0004, SWP-73)',
+      () {
+    test('beginRegistration envia ticketId quando ticket é informado',
+        () async {
       late http.Request captured;
       final mock = MockClient((req) async {
         captured = req;
@@ -116,7 +118,9 @@ void main() {
       expect(body['ticketId'], 'ticket_abc');
     });
 
-    test('beginRegistration omite ticketId quando nenhum ticket é informado (projeto Open)', () async {
+    test(
+        'beginRegistration omite ticketId quando nenhum ticket é informado (projeto Open)',
+        () async {
       late http.Request captured;
       final mock = MockClient((req) async {
         captured = req;
@@ -147,11 +151,13 @@ void main() {
       expect(body.containsKey('ticketId'), isFalse);
     });
 
-    test('ticket-required vira PasskeyErrorCode.registrationTicketRequired', () async {
+    test('ticket-required vira PasskeyErrorCode.registrationTicketRequired',
+        () async {
       final mock = MockClient((req) async {
         return http.Response(
           jsonEncode({
-            'type': 'https://errors.swepay.com.br/passly/registration/ticket-required',
+            'type':
+                'https://errors.swepay.com.br/passly/registration/ticket-required',
             'title': 'Registration Ticket Required',
             'status': 400,
           }),
@@ -177,11 +183,13 @@ void main() {
       );
     });
 
-    test('invalid-ticket vira PasskeyErrorCode.invalidRegistrationTicket', () async {
+    test('invalid-ticket vira PasskeyErrorCode.invalidRegistrationTicket',
+        () async {
       final mock = MockClient((req) async {
         return http.Response(
           jsonEncode({
-            'type': 'https://errors.swepay.com.br/passly/registration/invalid-ticket',
+            'type':
+                'https://errors.swepay.com.br/passly/registration/invalid-ticket',
             'title': 'Invalid Registration Ticket',
             'status': 400,
           }),
@@ -209,13 +217,16 @@ void main() {
     });
   });
 
-  group('PasskeyApiClient — gestão de credenciais deprecated (SEC-SDK-PK-01)', () {
+  group('PasskeyApiClient — gestão de credenciais deprecated (SEC-SDK-PK-01)',
+      () {
     // `@Deprecated` nos métodos abaixo é a documentação estática (equivalente ao `@deprecated`
     // JSDoc do core TS); o aviso em runtime usa `debugPrint`, cujo buffer interno não é
     // determinístico o bastante para capturar em teste sem acoplar ao mecanismo do Flutter —
     // o core TS já cobre esse comportamento (warn-once) com `console.warn` espionável. Aqui
     // garantimos só que o método deprecated continua funcionando (compatibilidade).
-    test('listCredentials continua funcional (compatibilidade), mesmo deprecated', () async {
+    test(
+        'listCredentials continua funcional (compatibilidade), mesmo deprecated',
+        () async {
       final mock = MockClient(
         (req) async => http.Response(
           jsonEncode([

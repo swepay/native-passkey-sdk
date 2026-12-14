@@ -44,6 +44,14 @@ export class PasskeyButtonComponent implements OnInit {
   @Input() externalUserId?: string;
   @Input() userDisplayName?: string;
   @Input() deviceName?: string;
+  /**
+   * Ticket de registro de uso único (SPEC-passkey-0004, ADR-0017 D1), obtido pelo backend do
+   * seu app com a chave de gestão. Obrigatório quando o projeto está em
+   * `RegistrationMode.TicketRequired` (padrão para projetos novos); busque-o num `resolve` de
+   * rota ou num serviço próprio e passe aqui antes do clique — este componente não tem como
+   * buscá-lo sozinho (não carrega a chave de gestão).
+   */
+  @Input() registrationTicket?: string;
 
   @Output() authSuccess = new EventEmitter<AuthenticateResult>();
   @Output() registerSuccess = new EventEmitter<RegisterResult>();
@@ -69,7 +77,8 @@ export class PasskeyButtonComponent implements OnInit {
         const r = await this.svc.registerPasskey({
           externalUserId: this.externalUserId!,
           userDisplayName: this.userDisplayName!,
-          deviceName: this.deviceName!
+          deviceName: this.deviceName!,
+          ticket: this.registrationTicket
         });
         r.success ? this.registerSuccess.emit(r) : this.passkeyError.emit(r.error?.code ?? 'error');
       }

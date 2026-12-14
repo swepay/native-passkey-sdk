@@ -262,12 +262,14 @@ final passkey = NativePasskey(
   ),
 );
 
-// Registro
+// Registro — `ticket` vem do seu backend (ver "Migração 1.x → 2.0" abaixo);
+// obrigatório quando o projeto está em RegistrationMode.TicketRequired.
 await passkey.register(
-  const RegisterPasskeyOptions(
+  RegisterPasskeyOptions(
     externalUserId: 'user_123',
     userDisplayName: 'Joao Silva',
     deviceName: 'iPhone 16 Pro',
+    ticket: ticketId,
   ),
   context: context, // necessario apenas para o fallback WebView
 );
@@ -356,6 +358,115 @@ if (!result.success) {
 - Backend contract: `SPEC-passkey-0002` in `native-passkey-backend` (`recovery/biometric`
   problem+json error catalog under `https://errors.swepay.com.br/passly/biometric-recovery/*`).
 
+## Migração 1.x → 2.0 — ticket de registro (SPEC-passkey-0004, SWP-73, ADR-0017)
+
+**Por que esta versão é breaking.** Até a 1.x, `registerPasskey`/`register` aceitavam qualquer
+`externalUserId` informado pelo próprio navegador, sem nenhuma prova de que quem chamou
+controlava aquele usuário — um terceiro conseguia registrar uma passkey em nome de outra pessoa
+e obter um `assertionJwt` válido depois. A versão 2.0 fecha esse gap: todo projeto em
+`RegistrationMode.TicketRequired` (padrão para projetos **novos**; projetos existentes podem
+ser mantidos em `RegistrationMode.Open` por tempo determinado, a critério do seu time de
+backend Passkey) passa a exigir um **ticket de registro de uso único** em `register/begin`.
+
+**O que não muda:** se o seu projeto continuar em `RegistrationMode.Open`, `registerPasskey`
+sem `ticket` continua funcionando exatamente como hoje — essa versão é só aditiva nesse caso.
+O que muda é o **padrão para projetos novos** e o prazo de convivência do seu projeto em `Open`
+(converse com o time do Passly sobre a data de corte do seu tenant).
+
+### 1. No seu backend: confirme a sessão e peça o ticket
+
+Nunca aceite um `externalUserId` arbitrário vindo do navegador para emitir um ticket — resolva-o
+da sessão já autenticada do seu próprio usuário. Exemplo servidor-a-servidor (Node/TypeScript,
+adapte à sua stack):
+
+```ts
+// Seu backend — nunca o navegador. A chave de gestão (`NPK_MANAGEMENT_API_KEY`) fica só aqui.
+async function issueRegistrationTicket(sessionExternalUserId: string): Promise<string> {
+  const res = await fetch(
+    `${process.env.NPK_API_URL ?? 'https://api-passkey.swepay.com.br'}/v1/projects/${process.env.NPK_PROJECT_ID}/passkey/registration-tickets`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-NativePasskey-ApiKey': process.env.NPK_MANAGEMENT_API_KEY!
+      },
+      body: JSON.stringify({ externalUserId: sessionExternalUserId })
+    }
+  );
+  if (!res.ok) throw new Error(`ticket issuance failed: HTTP ${res.status}`);
+  const { ticketId } = await res.json() as { ticketId: string; expiresInSeconds: number };
+  return ticketId;
+}
+```
+
+Veja um exemplo completo de rota Next.js em
+[`apps/demo-nextjs/app/api/passkey/registration-ticket/route.ts`](apps/demo-nextjs/app/api/passkey/registration-ticket/route.ts).
+
+### 2. No navegador: passe o ticket ao registrar
+
+```tsx
+'use client';
+import { usePasskey } from '@swepay/native-passly-react';
+
+export function RegisterButton({ externalUserId }: { externalUserId: string }) {
+  const { register } = usePasskey();
+
+  const handleClick = async () => {
+    const { ticketId } = await fetch('/api/passkey/registration-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ externalUserId })
+    }).then(r => r.json());
+
+    const result = await register({
+      externalUserId,
+      userDisplayName: 'Usuario Demo',
+      deviceName: 'Este dispositivo',
+      ticket: ticketId
+    });
+    // result.success / result.error?.code — 'registration_ticket_required' |
+    // 'invalid_registration_ticket' se o projeto exigir ticket e algo deu errado com ele.
+  };
+
+  return <button onClick={handleClick}>Registrar biometria</button>;
+}
+```
+
+Angular equivalente: `NativePasskeyService.registerPasskey({ ..., ticket })`, ou passe
+`registrationTicket` ao `<npk-passkey-button mode="register">`. Flutter equivalente:
+`RegisterPasskeyOptions(..., ticket: ticketId)`.
+
+### 3. No seu backend (de novo): confira o resultado antes de confiar nele
+
+O ticket garante que **quem registrou** provou controle do `externalUserId` naquele momento. Ao
+aceitar um `assertionJwt` de uma autenticação subsequente para esse mesmo usuário, confira
+sempre, do seu lado:
+
+- **`aud`** — a origem/app que você configurou como aceita para o seu projeto.
+- **`jti`** — não reuse o mesmo JWT duas vezes (replay).
+- O **`npk_cred_id`** (ou equivalente) retornado no registro está vinculado, no seu próprio
+  banco, ao `externalUserId` da sua sessão — nunca confie só no valor que o navegador devolveu
+  sem essa conferência no servidor.
+
+### Erros novos para tratar
+
+| `PasskeyErrorCode` | Quando acontece |
+| --- | --- |
+| `registration_ticket_required` | Seu projeto está em `TicketRequired` e `register`/`registerPasskey` foi chamado sem `ticket` |
+| `invalid_registration_ticket` | O ticket está ausente, expirado, já usado, ou não bate com o `externalUserId`/projeto — a API nunca diferencia qual dos quatro, por design (evita revelar se um ticket existe) |
+
+### Checklist de migração
+
+- [ ] Backend emite o ticket servidor-a-servidor, a partir da sessão autenticada do seu usuário
+      (nunca de um `externalUserId` solto no corpo da requisição).
+- [ ] Frontend busca o ticket antes de chamar `register`/`registerPasskey` e passa `ticket`.
+- [ ] Trata `registration_ticket_required`/`invalid_registration_ticket` na UI.
+- [ ] Se você usa `listCredentials`/`revokeCredential`/`PasskeyManager`/`usePasskeyCredentials`
+      no navegador: são `@deprecated` (SEC-SDK-PK-01) — migre para chamar isso do seu backend
+      quando puder; continuam funcionando por ora, com um aviso no console.
+- [ ] Confirmou com o time do Passly a data de corte do seu projeto para `RegistrationMode.
+      TicketRequired` (se ele ainda estiver em `Open`).
+
 ## API de Referencia
 
 ### Core — `@swepay/native-passly-sdk`
@@ -382,10 +493,14 @@ class NativePasskeyClient {
   registerPasskey(options: RegisterPasskeyOptions): Promise<RegisterResult>
   registerWithRecoveryAssertion(options: RegisterWithRecoveryAssertionOptions): Promise<RegisterResult>
   authenticateWithPasskey(options?: AuthenticateOptions): Promise<AuthenticateResult>
+  /** @deprecated SEC-SDK-PK-01 — sends the project management key from the caller. See "Gestão de credenciais" below. */
   listCredentials(externalUserId: string, apiKey: string): Promise<PasskeyCredential[]>
+  /** @deprecated SEC-SDK-PK-01 — same reservation as listCredentials. */
   revokeCredential(externalUserId: string, credentialId: string, apiKey: string): Promise<void>
 }
 ```
+
+`RegisterPasskeyOptions` (v2.0+) ganhou `ticket?: string` — ver "Migração 1.x → 2.0" abaixo.
 
 ### `PasskeyErrorCode`
 
@@ -410,6 +525,8 @@ class NativePasskeyClient {
 | `biometric_purpose_mismatch` | Asserção não tem `purpose=Recovery` |
 | `unknown_biometric_user` | `user_ref` da asserção não é um `externalUserId` utilizável |
 | `invalid_recovery_grant` | Grant de recuperação ausente, expirado, já usado ou divergente |
+| `registration_ticket_required` | Projeto exige ticket de registro (`RegistrationMode.TicketRequired`) e nenhum foi informado |
+| `invalid_registration_ticket` | Ticket ausente, expirado, já usado, ou não bate com o usuário/projeto |
 | `unknown_error` | Erro desconhecido |
 
 ## Variaveis de Ambiente
@@ -424,6 +541,9 @@ NEXT_PUBLIC_APP_URL=https://meuapp.com
 NPK_PROJECT_ID=proj_abc123
 NPK_API_URL=https://api-passkey.swepay.com.br
 SESSION_SECRET=<chave-secreta-32-bytes>
+# Chave de gestão do projeto (SPEC-passkey-0004) — SÓ no servidor, NUNCA com prefixo
+# NEXT_PUBLIC_*. Usada para emitir o ticket de registro de uso único. Ver "Migração 1.x → 2.0".
+NPK_MANAGEMENT_API_KEY=<chave-de-gestao-do-projeto>
 ```
 
 ## Comandos

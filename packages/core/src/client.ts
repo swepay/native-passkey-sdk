@@ -11,25 +11,27 @@ import type {
 import { PasskeyError, type PasskeyErrorCode } from './types';
 
 /**
- * SPEC-passkey-0002 — mapeia o slug final de um `type` RFC 9457
- * (`https://errors.swepay.com.br/passly/biometric-recovery/<slug>`) para o `PasskeyErrorCode`
- * correspondente. Endpoints legados do Passly continuam usando o contrato `{ error, details }`
- * (ver `post()`); só o fluxo novo de recuperação biométrica fala problem+json.
+ * Mapeia o slug final de um `type` RFC 9457 (`https://errors.swepay.com.br/<slug>`) para o
+ * `PasskeyErrorCode` correspondente. Endpoints legados do Passly continuam usando o contrato
+ * `{ error, details }` (ver `post()`); só fluxos novos falam problem+json (GS-04) —
+ * recuperação biométrica (SPEC-passkey-0002) e ticket de registro (SPEC-passkey-0004 Fase 1).
  */
-const RECOVERY_PROBLEM_TYPE_TO_ERROR_CODE: Record<string, PasskeyErrorCode> = {
+const PROBLEM_TYPE_TO_ERROR_CODE: Record<string, PasskeyErrorCode> = {
   'passly/biometric-recovery/disabled': 'biometric_recovery_disabled',
   'passly/biometric-recovery/invalid-assertion': 'invalid_biometric_assertion',
   'passly/biometric-recovery/expired-assertion': 'expired_biometric_assertion',
   'passly/biometric-recovery/replayed-assertion': 'replayed_biometric_assertion',
   'passly/biometric-recovery/purpose-mismatch': 'biometric_purpose_mismatch',
   'passly/biometric-recovery/unknown-user': 'unknown_biometric_user',
-  'passly/biometric-recovery/invalid-recovery-grant': 'invalid_recovery_grant'
+  'passly/biometric-recovery/invalid-recovery-grant': 'invalid_recovery_grant',
+  'passly/registration/ticket-required': 'registration_ticket_required',
+  'passly/registration/invalid-ticket': 'invalid_registration_ticket'
 };
 
 /** Remove o host do catálogo (`https://errors.swepay.com.br/`) e devolve só o slug do erro. */
 function problemTypeToErrorCode(type: string): PasskeyErrorCode {
   const slug = type.replace(/^https?:\/\/[^/]+\//, '');
-  return RECOVERY_PROBLEM_TYPE_TO_ERROR_CODE[slug] ?? 'unknown_error';
+  return PROBLEM_TYPE_TO_ERROR_CODE[slug] ?? 'unknown_error';
 }
 
 /** Parâmetros mínimos compartilhados por `register/begin` e `recovery/biometric/registration-options`. */
@@ -46,6 +48,11 @@ interface CreatablePasskeyOptions {
 export class NativePasskeyClient {
   readonly projectId: string;
   private readonly baseUrl: string;
+  // SEC-SDK-PK-01 (`docs/security/assessment-2026-09.md`) — avisa uma vez por instância e por
+  // método quando uma operação de gestão que carrega a chave do projeto é chamada a partir deste
+  // SDK; ADR-0017 D2 exige que a chave de gestão nunca alcance código de cliente. O `@deprecated`
+  // do método documenta o mesmo para quem lê o tipo; a remoção depende do owner (ver PR SWP-73).
+  private readonly warnedManagementKeyUse = new Set<string>();
 
   constructor(config: NativePasskeyConfig) {
     this.projectId = config.projectId;
@@ -62,7 +69,14 @@ export class NativePasskeyClient {
   async registerPasskey(options: RegisterPasskeyOptions): Promise<RegisterResult> {
     const begin = await this.post<BeginRegistrationResponse>(
       '/passkey/register/begin',
-      { externalUserId: options.externalUserId, userDisplayName: options.userDisplayName, deviceName: options.deviceName }
+      {
+        externalUserId: options.externalUserId,
+        userDisplayName: options.userDisplayName,
+        deviceName: options.deviceName,
+        // SPEC-passkey-0004 §3.4/§4 — ticketId é opcional no wire; omitido (undefined) some do
+        // JSON.stringify, preservando 100% o comportamento de projetos em RegistrationMode.Open.
+        ticketId: options.ticket
+      }
     );
 
     let credential: PublicKeyCredential;
@@ -223,12 +237,38 @@ export class NativePasskeyClient {
 
   // ── Gestão de credenciais (requer X-NativePasskey-ApiKey) ─────────────────
 
+  /**
+   * @deprecated SEC-SDK-PK-01 (`docs/security/assessment-2026-09.md`): este método existe só
+   * para compatibilidade com integrações anteriores a esta versão. Ele envia a chave de gestão
+   * do projeto (`apiKey`) a partir do código que chama este SDK — se esse código roda no
+   * navegador, a chave de gestão vaza ao cliente, o que o ADR-0017 D2 proíbe ("chave de gestão
+   * nunca vai em SDK de cliente"). Faça essa chamada no seu backend (servidor-a-servidor) e
+   * exponha ao seu frontend só o resultado já filtrado para o usuário logado. Sem data de
+   * remoção decidida — ver a pergunta ao owner no PR da SPEC-passkey-0004 Fase 1 (SWP-73).
+   */
   async listCredentials(externalUserId: string, apiKey: string): Promise<PasskeyCredential[]> {
+    this.warnManagementKeyInBrowser('listCredentials');
     return this.get(`/passkey/users/${externalUserId}/credentials`, apiKey);
   }
 
+  /**
+   * @deprecated SEC-SDK-PK-01 — mesma ressalva de {@link listCredentials}: chame isso do seu
+   * backend, nunca do navegador, com a chave de gestão guardada do lado do servidor.
+   */
   async revokeCredential(externalUserId: string, credentialId: string, apiKey: string): Promise<void> {
+    this.warnManagementKeyInBrowser('revokeCredential');
     await this.delete(`/passkey/users/${externalUserId}/credentials/${credentialId}`, apiKey);
+  }
+
+  private warnManagementKeyInBrowser(method: 'listCredentials' | 'revokeCredential'): void {
+    if (this.warnedManagementKeyUse.has(method)) return;
+    this.warnedManagementKeyUse.add(method);
+    if (typeof console === 'undefined') return;
+    console.warn(
+      `[@swepay/native-passly-sdk] NativePasskeyClient.${method}() is deprecated (SEC-SDK-PK-01, ` +
+      'ADR-0017 D2): it sends the project management API key from the browser. Move this call to ' +
+      'your own backend. See the "Gestão de credenciais" section of the README.'
+    );
   }
 
   // ── HTTP helpers ─────────────────────────────────────────────────────────

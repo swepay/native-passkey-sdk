@@ -3,18 +3,22 @@
 import { useState } from 'react';
 import {
   PasskeyButton,
-  PasskeyRegisterButton,
   PasskeyManager,
+  usePasskey,
   usePasskeySupport,
   type AuthenticateResult,
   type RegisterResult
 } from '@swepay/native-passly-react';
 
 const DEMO_USER_ID = 'demo-user-001';
+// SEC-SDK-PK-01 — mantido só para esta demonstração do componente deprecated `PasskeyManager`
+// (ver aviso na seção 3 abaixo); nunca coloque a chave de gestão real atrás de `NEXT_PUBLIC_*`
+// em uma aplicação de verdade — ela vai parar no bundle do navegador.
 const DEMO_API_KEY = process.env.NEXT_PUBLIC_NPK_DEMO_API_KEY ?? '';
 
 export default function DemoPage() {
   const { support, isLoading: supportLoading } = usePasskeySupport();
+  const { register, isLoading: registerLoading } = usePasskey();
   const [authResult, setAuthResult] = useState<AuthenticateResult | null>(null);
   const [registerResult, setRegisterResult] = useState<RegisterResult | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -32,6 +36,32 @@ export default function DemoPage() {
 
   const handleError = (code: string) => {
     setErrorMsg(code);
+  };
+
+  // SPEC-passkey-0004 (Fase 1, SWP-73) — busca o ticket de uso único no backend do cliente
+  // (rota `app/api/passkey/registration-ticket/route.ts`, servidor-a-servidor com a chave de
+  // gestão) antes de abrir a cerimônia WebAuthn. Projetos em `RegistrationMode.TicketRequired`
+  // (padrão para projetos novos) recusam `register/begin` sem ele.
+  const fetchRegistrationTicket = async (): Promise<string | undefined> => {
+    const res = await fetch('/api/passkey/registration-ticket', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ externalUserId: DEMO_USER_ID })
+    });
+    if (!res.ok) return undefined;
+    const { ticketId } = await res.json() as { ticketId: string };
+    return ticketId;
+  };
+
+  const handleRegisterClick = async () => {
+    const ticket = await fetchRegistrationTicket();
+    const result = await register({
+      externalUserId: DEMO_USER_ID,
+      userDisplayName: 'Usuario Demo',
+      deviceName: 'Dispositivo Demo',
+      ticket
+    });
+    result.success ? handleRegisterSuccess(result) : handleError(result.error?.code ?? 'error');
   };
 
   return (
@@ -113,14 +143,18 @@ export default function DemoPage() {
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
               2. Registrar nova chave biometrica
             </h2>
-            <PasskeyRegisterButton
-              registerOptions={{
-                externalUserId: DEMO_USER_ID,
-                userDisplayName: 'Usuario Demo',
-                deviceName: 'Dispositivo Demo'
-              }}
-              onSuccess={handleRegisterSuccess}
-              onError={handleError}
+            <p style={{ color: '#888', fontSize: 13, marginBottom: '0.75rem' }}>
+              SPEC-passkey-0004 (SWP-73): o ticket de uso único é buscado em{' '}
+              <code>/api/passkey/registration-ticket</code> (backend desta demo, com a chave de
+              gestão) antes de abrir a cerimônia — não usamos mais{' '}
+              <code>PasskeyRegisterButton</code> sozinho porque ele não tem onde buscar o ticket
+              de forma assíncrona antes do clique.
+            </p>
+            <button
+              type="button"
+              onClick={handleRegisterClick}
+              disabled={registerLoading}
+              aria-busy={registerLoading}
               style={{
                 padding: '12px 24px',
                 background: '#0d6efd',
@@ -133,8 +167,8 @@ export default function DemoPage() {
                 minWidth: 220
               }}
             >
-              Registrar biometria
-            </PasskeyRegisterButton>
+              {registerLoading ? 'Registrando...' : 'Registrar biometria'}
+            </button>
             {registerResult?.success && (
               <div style={{ marginTop: '1rem', padding: '0.75rem', background: '#d4edda', borderRadius: 8 }}>
                 <strong>Registrado!</strong>
@@ -158,6 +192,12 @@ export default function DemoPage() {
             <h2 style={{ fontSize: '1.1rem', fontWeight: 600, marginBottom: '1rem' }}>
               3. Gerenciar dispositivos registrados
             </h2>
+            <p style={{ color: '#a94442', fontSize: 13, marginBottom: '0.75rem' }}>
+              <strong>Deprecated (SEC-SDK-PK-01):</strong> <code>PasskeyManager</code> envia a
+              chave de gestão do projeto a partir do navegador. Mantido aqui só para
+              demonstração; não copie este padrão — liste/revogue pelo seu backend. Ver
+              ADR-0017 D2 e o aviso em runtime que o SDK já emite no console.
+            </p>
             <button
               type="button"
               onClick={() => setShowManager(prev => !prev)}
@@ -192,7 +232,7 @@ export default function DemoPage() {
       )}
 
       <footer style={{ marginTop: '3rem', paddingTop: '1rem', borderTop: '1px solid #eee', color: '#aaa', fontSize: 12 }}>
-        NativePasskey SDK v1.0.0 — Swepay / NativeGuard
+        NativePasskey SDK v2.0.0 — Swepay / NativeGuard
       </footer>
     </main>
   );

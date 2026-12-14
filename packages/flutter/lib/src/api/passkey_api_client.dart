@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:http/http.dart' as http;
 
 import '../models/passkey_credential.dart';
@@ -21,19 +22,40 @@ class PasskeyApiClient {
 
   final http.Client _http;
 
+  // SEC-SDK-PK-01 (`native-passkey-sdk/docs/security/assessment-2026-09.md`) — avisa uma única
+  // vez por instância e por método, em runtime, quando uma operação de gestão que carrega a
+  // chave do projeto é chamada a partir deste SDK (ADR-0017 D2). O `@Deprecated` de cada método
+  // documenta o mesmo para a análise estática.
+  final Set<String> _warnedManagementKeyUse = <String>{};
+
+  void _warnManagementKeyInApp(String method) {
+    if (!_warnedManagementKeyUse.add(method)) return;
+    debugPrint(
+      '[native_passkey_flutter] PasskeyApiClient.$method() is deprecated (SEC-SDK-PK-01, '
+      'ADR-0017 D2): it sends the project management API key from the app. Move this call to '
+      'your own backend.',
+    );
+  }
+
   /// Header de API key para operações de gestão de credenciais.
   static const String apiKeyHeader = 'X-NativePasskey-ApiKey';
 
   /// Inicia o registro de uma Passkey.
+  ///
+  /// [ticket] é o ticket de registro de uso único (SPEC-passkey-0004, ADR-0017 D1), obrigatório
+  /// quando o projeto está em `RegistrationMode.TicketRequired` — omitido preserva 100% o
+  /// comportamento de projetos mantidos em `Open`.
   Future<BeginRegistrationResponse> beginRegistration({
     required String externalUserId,
     required String userDisplayName,
     required String deviceName,
+    String? ticket,
   }) async {
     final json = await _post('/passkey/register/begin', {
       'externalUserId': externalUserId,
       'userDisplayName': userDisplayName,
       'deviceName': deviceName,
+      if (ticket != null) 'ticketId': ticket,
     });
     return BeginRegistrationResponse.fromJson(json);
   }
@@ -104,10 +126,16 @@ class PasskeyApiClient {
   }
 
   /// Lista as credenciais de um usuário (requer [apiKey]).
+  @Deprecated(
+    'SEC-SDK-PK-01: envia a chave de gestão do projeto a partir do app. Faça esta chamada no '
+    'seu backend (ADR-0017 D2). Sem data de remoção decidida (PR da SPEC-passkey-0004 Fase 1, '
+    'SWP-73).',
+  )
   Future<List<PasskeyCredential>> listCredentials(
     String externalUserId,
     String apiKey,
   ) async {
+    _warnManagementKeyInApp('listCredentials');
     final uri = Uri.parse(
       '$projectBaseUrl/passkey/users/$externalUserId/credentials',
     );
@@ -122,11 +150,13 @@ class PasskeyApiClient {
   }
 
   /// Revoga uma credencial específica de um usuário (requer [apiKey]).
+  @Deprecated('SEC-SDK-PK-01: mesma ressalva de listCredentials.')
   Future<void> revokeCredential(
     String externalUserId,
     String credentialId,
     String apiKey,
   ) async {
+    _warnManagementKeyInApp('revokeCredential');
     final uri = Uri.parse(
       '$projectBaseUrl/passkey/users/$externalUserId/credentials/$credentialId',
     );

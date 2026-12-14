@@ -14,6 +14,19 @@ export interface RegisterPasskeyOptions {
   userDisplayName: string;
   /** Label do dispositivo (ex: "iPhone 16 Pro") */
   deviceName: string;
+  /**
+   * Ticket de registro de uso único (SPEC-passkey-0004, ADR-0017 D1). Obtido pelo **backend do
+   * cliente** — nunca pelo navegador — chamando `POST /v1/projects/{projectId}/passkey/
+   * registration-tickets` com a chave de gestão do projeto (`X-NativePasskey-ApiKey`), e
+   * repassado ao navegador pelo canal de sessão que o cliente já usa com o próprio usuário.
+   * Enviado como `ticketId` em `register/begin`.
+   *
+   * Obrigatório quando o projeto está em `RegistrationMode.TicketRequired` (padrão para
+   * projetos novos a partir desta versão); opcional só em projetos explicitamente mantidos em
+   * `Open` (legado, com data de fim). Omitir contra um projeto `TicketRequired` resulta em
+   * `PasskeyErrorCode.registration_ticket_required`. Ver guia de migração no README.
+   */
+  ticket?: string;
 }
 
 export interface RegisterResult {
@@ -106,6 +119,11 @@ export type PasskeyErrorCode =
   | 'biometric_purpose_mismatch'
   | 'unknown_biometric_user'
   | 'invalid_recovery_grant'
+  // SPEC-passkey-0004 (Fase 1, SWP-73) — ticket de registro de uso único, RFC 9457 problem+json
+  // sob https://errors.swepay.com.br/passly/registration/*, mesmo mapeamento genérico de
+  // `problemTypeToErrorCode` em client.ts.
+  | 'registration_ticket_required'
+  | 'invalid_registration_ticket'
   | 'unknown_error';
 
 export class PasskeyError extends Error {

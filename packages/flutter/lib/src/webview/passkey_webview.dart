@@ -41,6 +41,7 @@ class PasskeyWebView extends StatefulWidget {
     this.externalUserId,
     this.userDisplayName,
     this.deviceName,
+    this.registrationTicket,
   });
 
   /// URL do app web que hospeda a UI de Passkey.
@@ -63,6 +64,10 @@ class PasskeyWebView extends StatefulWidget {
 
   /// `deviceName` repassado ao app web no init (registro).
   final String? deviceName;
+
+  /// Ticket de registro de uso único (SPEC-passkey-0004), repassado ao app web no init
+  /// (registro). Obtido pelo backend do app chamador — nunca por este widget.
+  final String? registrationTicket;
 
   @override
   State<PasskeyWebView> createState() => _PasskeyWebViewState();
@@ -135,6 +140,8 @@ class _PasskeyWebViewState extends State<PasskeyWebView> {
         if (widget.userDisplayName != null)
           'userDisplayName': widget.userDisplayName,
         if (widget.deviceName != null) 'deviceName': widget.deviceName,
+        if (widget.registrationTicket != null)
+          'registrationTicket': widget.registrationTicket,
       },
     });
     // `AngularChannel`/`PasskeyChannel` é instalado pelo SDK web ao detectar Flutter.
@@ -155,6 +162,7 @@ Future<RegisterResult> runRegisterWebViewFlow(
   required String externalUserId,
   required String userDisplayName,
   required String deviceName,
+  String? registrationTicket,
 }) async {
   final payload = await _presentWebView(
     context,
@@ -163,6 +171,7 @@ Future<RegisterResult> runRegisterWebViewFlow(
     externalUserId: externalUserId,
     userDisplayName: userDisplayName,
     deviceName: deviceName,
+    registrationTicket: registrationTicket,
   );
   if (payload == null) {
     return RegisterResult.failure(PasskeyError(PasskeyErrorCode.userCancelled));
@@ -209,6 +218,7 @@ Future<Object?> _presentWebView(
   String? externalUserId,
   String? userDisplayName,
   String? deviceName,
+  String? registrationTicket,
 }) {
   final completer = Completer<Object?>();
 
@@ -238,6 +248,7 @@ Future<Object?> _presentWebView(
               externalUserId: externalUserId,
               userDisplayName: userDisplayName,
               deviceName: deviceName,
+              registrationTicket: registrationTicket,
               onResult: (payload) {
                 finish(payload);
                 Navigator.of(routeContext).maybePop();

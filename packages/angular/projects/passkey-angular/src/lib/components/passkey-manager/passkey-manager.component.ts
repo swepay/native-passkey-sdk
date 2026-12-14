@@ -4,6 +4,13 @@ import { NgFor, NgIf, DatePipe } from '@angular/common';
 import type { PasskeyCredential } from '@swepay/native-passly-sdk';
 import { NativePasskeyService } from '../../services/native-passkey.service';
 
+/**
+ * @deprecated SEC-SDK-PK-01 (`native-passkey-sdk/docs/security/assessment-2026-09.md`): recebe
+ * `apiKey` (chave de gestão do projeto) como `@Input` e a envia a partir do navegador, via
+ * `NativePasskeyService.listCredentials`/`revokeCredential` (ADR-0017 D2 proíbe). Mantido por
+ * compatibilidade; implemente a listagem/revogação no seu backend. Sem data de remoção
+ * decidida (PR da SPEC-passkey-0004 Fase 1, SWP-73).
+ */
 @Component({
   selector: 'npk-passkey-manager',
   standalone: true,
@@ -34,6 +41,7 @@ import { NativePasskeyService } from '../../services/native-passkey.service';
 export class PasskeyManagerComponent implements OnInit {
   @Input({ required: true }) externalUserId!: string;
   @Input({ required: true }) projectId!: string;
+  /** @deprecated SEC-SDK-PK-01 — chave de gestão enviada pelo navegador. Ver aviso na classe. */
   @Input({ required: true }) apiKey!: string;
   @Input() apiBaseUrl?: string;
 

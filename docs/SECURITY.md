@@ -170,7 +170,38 @@ Antes de deploy:
 - [ ] Rate-limit nos endpoints `/auth/passkey/challenge` e `/auth/passkey/verify`.
 - [ ] Alerta ativo para tentativas de `signCount` regressivo.
 
-## 9. Reportando vulnerabilidades
+## 9. Ticket de registro — prova de controle (SPEC-passkey-0004, SWP-73, ADR-0017)
+
+Até a versão 1.x, `register/begin`/`register/finish` aceitavam qualquer `externalUserId`
+informado pelo próprio chamador, sem prova nenhuma — um terceiro podia registrar uma passkey em
+nome de um usuário que não controlava. A partir da versão 2.0, todo projeto em
+`RegistrationMode.TicketRequired` (padrão para projetos novos) exige um **ticket de registro de
+uso único**, emitido pelo **seu backend** com a chave de gestão do projeto, nunca pelo navegador.
+
+- Gere o ticket no seu servidor, depois de confirmar a sessão do seu próprio usuário —
+  `POST /v1/projects/{projectId}/passkey/registration-tickets` com `X-NativePasskey-ApiKey`.
+- Repasse o `ticketId` ao navegador pelo canal de sessão que você já usa com o usuário (nunca por
+  URL pública nem por parâmetro de query logado).
+- Passe-o como `ticket` em `registerPasskey`/`register`/`RegisterPasskeyOptions.ticket`.
+- No seu backend, ao validar `register/finish` (se você consumir o resultado via webhook ou
+  callback próprio) ou ao aceitar o `assertionJwt` de uma autenticação subsequente, confira que o
+  `externalUserId` devolvido é o mesmo que você usou para emitir o ticket — o SDK não faz essa
+  checagem por você.
+- Guia de migração completo: README, seção "Migração 1.x → 2.0".
+
+**Anti-padrão:** emitir o ticket a partir de uma Lambda/rota que aceita `externalUserId` do corpo
+sem checar a sessão primeiro — isso reintroduz a mesma falha (D1 do ADR-0017) um nível acima.
+
+## 10. Gestão de credenciais — nunca com a chave do projeto no navegador (SEC-SDK-PK-01)
+
+`NativePasskeyClient.listCredentials`/`revokeCredential` (e os wrappers React
+`usePasskeyCredentials`/`PasskeyManager` e Angular `NativePasskeyService.listCredentials`/
+`PasskeyManagerComponent`) são `@deprecated` a partir da 2.0: eles enviam a chave de gestão do
+projeto a partir de quem os chama. Se isso é o seu navegador, a chave vaza ao cliente — ADR-0017
+D2 proíbe isso para qualquer SDK de cliente. Implemente a listagem/revogação no seu backend e
+sirva ao seu frontend só o resultado já resolvido para o usuário logado.
+
+## 11. Reportando vulnerabilidades
 
 Envie para `security@swepay.com.br` com CVSS 3.1 vector, PoC minimal e versão afetada. Ver [`SECURITY.md`](../SECURITY.md) no raiz do repo para SLA e processo completo.
 

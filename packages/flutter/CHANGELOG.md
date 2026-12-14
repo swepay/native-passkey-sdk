@@ -6,6 +6,21 @@ Segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Unreleased]
 
+### Security
+- **BREAKING (SPEC-passkey-0004 Fase 1, SWP-73, ADR-0017):** `RegisterPasskeyOptions` ganha
+  `ticket` (opcional). Projetos em `RegistrationMode.TicketRequired` (padrão para projetos
+  novos no backend Passkey) passam a exigir um ticket de registro de uso único em
+  `register/begin` — sem ele, chamadores que não provam controle do `externalUserId` não
+  conseguem mais registrar uma passkey em nome de outra pessoa (o achado que motivou esta
+  correção). Projetos mantidos em `RegistrationMode.Open` não são afetados: omitir `ticket`
+  preserva 100% o comportamento anterior. Dois novos `PasskeyErrorCode`:
+  `registrationTicketRequired` e `invalidRegistrationTicket`. `PasskeyApiClient.
+  beginRegistration` ganha o parâmetro nomeado opcional `ticket`, enviado como `ticketId`.
+- **Deprecated (SEC-SDK-PK-01):** `PasskeyApiClient.listCredentials`/`revokeCredential` e
+  `NativePasskey.listCredentials`/`revokeCredential` — enviam a chave de gestão do projeto a
+  partir do app; ADR-0017 D2 proíbe isso para SDK de cliente. Continuam funcionando (avisam uma
+  vez em runtime via `debugPrint`); sem data de remoção decidida.
+
 ### Added
 - `NativePasskey.registerWithRecoveryAssertion` (SPEC-passkey-0002) — registra uma passkey
   nova a partir de uma asserção `purpose=Recovery` do Native Biometrics (string opaca, nunca

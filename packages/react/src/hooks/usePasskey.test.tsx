@@ -131,6 +131,26 @@ describe('usePasskey', () => {
     expect(result.current.error).toBe(error);
   });
 
+  it('register: repassa o ticket de registro (SPEC-passkey-0004) ao client sem alteração', async () => {
+    const ticket = faker.string.alphanumeric(32);
+    const registerPasskeySpy = vi.spyOn(NativePasskeyClient.prototype, 'registerPasskey')
+      .mockResolvedValueOnce({ success: true, credentialId: faker.string.alphanumeric(24) });
+
+    const { result } = renderHook(() => usePasskey(), { wrapper });
+
+    const options = {
+      externalUserId: faker.string.uuid(),
+      userDisplayName: faker.person.fullName(),
+      deviceName: faker.commerce.productName(),
+      ticket
+    };
+    await act(async () => {
+      await result.current.register(options);
+    });
+
+    expect(registerPasskeySpy).toHaveBeenCalledWith(options);
+  });
+
   it('registerWithRecoveryAssertion: propaga o erro de negócio retornado pelo client', async () => {
     const error = new PasskeyError('invalid_biometric_assertion', 'assertion expirada');
     vi.spyOn(NativePasskeyClient.prototype, 'registerWithRecoveryAssertion').mockResolvedValueOnce({

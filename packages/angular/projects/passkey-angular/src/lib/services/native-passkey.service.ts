@@ -81,10 +81,21 @@ export class NativePasskeyService {
     return result;
   }
 
+  /**
+   * @deprecated SEC-SDK-PK-01 (`native-passkey-sdk/docs/security/assessment-2026-09.md`):
+   * delega para `NativePasskeyClient.listCredentials`, que envia a chave de gestão do projeto a
+   * partir deste serviço — se este serviço roda no navegador (caso normal do Angular), a chave
+   * vaza ao cliente (ADR-0017 D2 proíbe). O core já avisa uma vez no console a cada chamada.
+   * Mova esta chamada ao seu backend. Sem data de remoção decidida (PR da SPEC-passkey-0004
+   * Fase 1, SWP-73).
+   */
   listCredentials(externalUserId: string, apiKey: string): Promise<PasskeyCredential[]> {
     return this.client.listCredentials(externalUserId, apiKey);
   }
 
+  /**
+   * @deprecated SEC-SDK-PK-01 — mesma ressalva de {@link listCredentials}.
+   */
   revokeCredential(externalUserId: string, credentialId: string, apiKey: string): Promise<void> {
     return this.client.revokeCredential(externalUserId, credentialId, apiKey);
   }

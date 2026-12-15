@@ -107,6 +107,60 @@ void main() {
       expect(platform.createCalls, 1);
     });
 
+    test(
+      'register repassa options.ticket como ticketId em register/begin (SPEC-passkey-0004)',
+      () async {
+        final platform = _FakePlatform(
+          available: true,
+          createResponse: {
+            'clientDataJsonBase64Url': 'CCCC',
+            'attestationObjectBase64Url': 'DDDD',
+            'transports': ['internal'],
+          },
+        );
+        http.Request? captured;
+        final mock = MockClient((req) async {
+          if (req.url.path.endsWith('/passkey/register/begin')) {
+            captured = req;
+            return _json({
+              'challengeId': 'ch_1',
+              'challengeBase64Url': 'AAAA',
+              'rpId': 'swepay.com.br',
+              'rpName': 'Swepay',
+              'userIdBase64Url': 'BBBB',
+              'userDisplayName': 'Ada',
+              'pubKeyCredParams': [-7],
+              'excludeCredentials': [],
+            });
+          }
+          return _json({'success': true, 'credentialId': 'cred_1'});
+        });
+        final api = PasskeyApiClient(
+          projectBaseUrl:
+              'https://api-passkey.swepay.com.br/v1/projects/proj_x',
+          httpClient: mock,
+        );
+
+        final passkey = NativePasskey(
+          const NativePasskeyConfig(projectId: 'proj_x'),
+          apiClient: api,
+          platform: platform,
+        );
+
+        await passkey.register(
+          const RegisterPasskeyOptions(
+            externalUserId: 'user_1',
+            userDisplayName: 'Ada',
+            deviceName: 'iPhone',
+            ticket: 'ticket_abc',
+          ),
+        );
+
+        final body = jsonDecode(captured!.body) as Map<String, dynamic>;
+        expect(body['ticketId'], 'ticket_abc');
+      },
+    );
+
     test('register sem nativo e sem fallback → unsupported', () async {
       final platform = _FakePlatform(available: false);
       final passkey = NativePasskey(

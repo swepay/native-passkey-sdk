@@ -237,6 +237,65 @@ describe('NativePasskeyClient', () => {
       // Act / Assert
       await expect(client.registerPasskey(options)).rejects.toMatchObject({ code: 'unknown_error' });
     });
+
+    // ── SPEC-passkey-0004 (Fase 1, SWP-73) — ticket de registro de uso único ────
+
+    it('envia o ticket como ticketId em register/begin quando informado', async () => {
+      // Arrange
+      const options = { ...PasskeyFaker.registerOptions(), ticket: faker.string.alphanumeric(32) };
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(beginRegistrationResponse()))
+        .mockResolvedValueOnce(jsonResponse(finishRegistrationResponse()));
+      createMock.mockResolvedValueOnce(fakeCreatedCredential());
+
+      // Act
+      await client.registerPasskey(options);
+
+      // Assert
+      const beginBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(beginBody.ticketId).toBe(options.ticket);
+    });
+
+    it('omite ticketId em register/begin quando nenhum ticket é informado (projeto Open)', async () => {
+      // Arrange
+      const options = PasskeyFaker.registerOptions();
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(beginRegistrationResponse()))
+        .mockResolvedValueOnce(jsonResponse(finishRegistrationResponse()));
+      createMock.mockResolvedValueOnce(fakeCreatedCredential());
+
+      // Act
+      await client.registerPasskey(options);
+
+      // Assert
+      const beginBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(beginBody).not.toHaveProperty('ticketId');
+    });
+
+    it.each<[string, PasskeyErrorCode]>([
+      ['passly/registration/ticket-required', 'registration_ticket_required'],
+      ['passly/registration/invalid-ticket', 'invalid_registration_ticket']
+    ])('mapeia o problem type %s de register/begin para PasskeyErrorCode %s', async (typeSlug, expectedCode) => {
+      // Arrange
+      const options = PasskeyFaker.registerOptions();
+      fetchMock.mockResolvedValueOnce(jsonResponse(problemDetails(typeSlug), 400));
+
+      // Act / Assert
+      await expect(client.registerPasskey(options)).rejects.toMatchObject({ code: expectedCode });
+      expect(createMock).not.toHaveBeenCalled();
+    });
+
+    it('ticket inválido/já usado no finish também vira invalid_registration_ticket', async () => {
+      // Arrange — begin aceita o ticket (peek), mas finish falha ao consumi-lo (corrida)
+      const options = { ...PasskeyFaker.registerOptions(), ticket: faker.string.alphanumeric(32) };
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(beginRegistrationResponse()))
+        .mockResolvedValueOnce(jsonResponse(problemDetails('passly/registration/invalid-ticket'), 400));
+      createMock.mockResolvedValueOnce(fakeCreatedCredential());
+
+      // Act / Assert
+      await expect(client.registerPasskey(options)).rejects.toMatchObject({ code: 'invalid_registration_ticket' });
+    });
   });
 
   // ── registerWithRecoveryAssertion ─────────────────────────────────────────
@@ -460,6 +519,21 @@ describe('NativePasskeyClient', () => {
 
       // Act / Assert
       await expect(client.listCredentials(PasskeyFaker.externalUserId(), 'bad-key')).rejects.toMatchObject({ code: 'unknown_error' });
+    });
+
+    it('SEC-SDK-PK-01: avisa uma vez no console sobre a chave de gestão exposta', async () => {
+      // Arrange
+      const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      fetchMock.mockResolvedValue(jsonResponse([]));
+
+      // Act
+      await client.listCredentials(PasskeyFaker.externalUserId(), 'key');
+      await client.listCredentials(PasskeyFaker.externalUserId(), 'key');
+
+      // Assert — um aviso só, mesmo em duas chamadas (warn-once por método)
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      expect(warnSpy.mock.calls[0][0]).toContain('listCredentials');
+      warnSpy.mockRestore();
     });
   });
 

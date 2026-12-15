@@ -75,6 +75,16 @@ enum PasskeyErrorCode {
   /// O `PasskeyRecoveryGrant` está ausente, expirado, já usado ou não bate com o `finish`.
   invalidRecoveryGrant('invalid-recovery-grant'),
 
+  // ── SPEC-passkey-0004 (Fase 1, SWP-73) — ticket de registro de uso único ───────────────────
+  // `https://errors.swepay.com.br/passly/registration/<slug>`; o `wireValue` aqui é o último
+  // segmento do `type`, mesma extração que `_ensureOk` já faz.
+
+  /// O projeto exige ticket (`RegistrationMode.TicketRequired`) e nenhum foi informado.
+  registrationTicketRequired('ticket-required'),
+
+  /// O ticket está ausente, expirado, já usado, ou não bate com o `externalUserId`/projeto.
+  invalidRegistrationTicket('invalid-ticket'),
+
   /// Erro desconhecido / não mapeado.
   unknownError('unknown_error');
 

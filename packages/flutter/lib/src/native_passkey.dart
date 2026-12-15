@@ -81,6 +81,7 @@ class NativePasskey {
           externalUserId: options.externalUserId,
           userDisplayName: options.userDisplayName,
           deviceName: options.deviceName,
+          registrationTicket: options.ticket,
         );
       }
       return RegisterResult.failure(PasskeyError(PasskeyErrorCode.unsupported));
@@ -94,6 +95,7 @@ class NativePasskey {
       externalUserId: options.externalUserId,
       userDisplayName: options.userDisplayName,
       deviceName: options.deviceName,
+      ticket: options.ticket,
     );
 
     final native = await _platform.createCredential(
@@ -252,19 +254,27 @@ class NativePasskey {
   // ── Gestão de credenciais ──────────────────────────────────────────────────
 
   /// Lista as credenciais de um usuário (requer [apiKey]).
+  @Deprecated(
+    'SEC-SDK-PK-01: envia a chave de gestão do projeto a partir do app. Faça esta chamada no '
+    'seu backend (ADR-0017 D2). Sem data de remoção decidida (PR da SPEC-passkey-0004 Fase 1, '
+    'SWP-73).',
+  )
   Future<List<PasskeyCredential>> listCredentials(
     String externalUserId,
     String apiKey,
   ) {
+    // ignore: deprecated_member_use_from_same_package
     return _api.listCredentials(externalUserId, apiKey);
   }
 
   /// Revoga uma credencial específica de um usuário (requer [apiKey]).
+  @Deprecated('SEC-SDK-PK-01: mesma ressalva de listCredentials.')
   Future<void> revokeCredential(
     String externalUserId,
     String credentialId,
     String apiKey,
   ) {
+    // ignore: deprecated_member_use_from_same_package
     return _api.revokeCredential(externalUserId, credentialId, apiKey);
   }
 

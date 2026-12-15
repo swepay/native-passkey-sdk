@@ -7,6 +7,7 @@ class RegisterPasskeyOptions {
     required this.externalUserId,
     required this.userDisplayName,
     required this.deviceName,
+    this.ticket,
   });
 
   /// Identificador do usuário no sistema do cliente.
@@ -17,6 +18,17 @@ class RegisterPasskeyOptions {
 
   /// Label do dispositivo (ex.: `iPhone 16 Pro`).
   final String deviceName;
+
+  /// Ticket de registro de uso único (SPEC-passkey-0004, ADR-0017 D1). Obtido pelo **backend
+  /// do seu app** — nunca por este SDK — chamando `POST /v1/projects/{projectId}/passkey/
+  /// registration-tickets` com a chave de gestão do projeto, e repassado ao app pelo canal de
+  /// sessão que o cliente já usa com o próprio usuário. Enviado como `ticketId` em
+  /// `register/begin`.
+  ///
+  /// Obrigatório quando o projeto está em `RegistrationMode.TicketRequired` (padrão para
+  /// projetos novos a partir desta versão); omitir contra um projeto assim resulta em
+  /// `PasskeyErrorCode.registrationTicketRequired`.
+  final String? ticket;
 }
 
 /// Parâmetros de autenticação com Passkey.

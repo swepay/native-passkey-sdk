@@ -52,12 +52,16 @@ final passkey = NativePasskey(
   ),
 );
 
-// Registro
+// Registro — `ticket` vem do SEU backend (SPEC-passkey-0004, SWP-73), nunca deste SDK;
+// obrigatório quando o projeto está em RegistrationMode.TicketRequired (padrão para projetos
+// novos). Ver "Ticket de registro" abaixo.
+final ticketId = await obterTicketDoSeuBackend(userId: 'user_123');
 final reg = await passkey.register(
-  const RegisterPasskeyOptions(
+  RegisterPasskeyOptions(
     externalUserId: 'user_123',
     userDisplayName: 'Ada Lovelace',
     deviceName: 'iPhone 16 Pro',
+    ticket: ticketId,
   ),
   context: context, // necessário só para o fallback WebView
 );
@@ -93,6 +97,25 @@ if (result.success) {
 **nativo** (Credential Manager / ASAuthorization) — não há fallback WebView de recuperação
 ainda; sem autenticador de plataforma disponível, o resultado é
 `PasskeyErrorCode.unsupported`.
+
+### Ticket de registro — prova de controle (SPEC-passkey-0004, SWP-73, ADR-0017)
+
+Seu backend chama `POST /v1/projects/{projectId}/passkey/registration-tickets` com a chave de
+gestão do projeto (`X-NativePasskey-ApiKey`), depois de confirmar a sessão do seu próprio
+usuário — nunca aceite um `externalUserId` arbitrário vindo do app sem checar a sessão primeiro.
+O `ticketId` retornado é de uso único (expira em minutos) e vai no `RegisterPasskeyOptions.
+ticket` do passo acima. Sem ticket contra um projeto `TicketRequired`, `register` devolve
+`PasskeyErrorCode.registrationTicketRequired`; ticket inválido/expirado/já usado devolve
+`PasskeyErrorCode.invalidRegistrationTicket`. Detalhe completo (exemplo servidor-a-servidor) no
+[README do monorepo](https://github.com/swepay/native-passkey-sdk#migra%C3%A7%C3%A3o-1x--20--ticket-de-registro-spec-passkey-0004-swp-73-adr-0017).
+
+Projetos mantidos em `RegistrationMode.Open` não são afetados — omitir `ticket` preserva o
+comportamento anterior.
+
+**Gestão de credenciais (`listCredentials`/`revokeCredential`) é `@Deprecated`** a partir desta
+versão (SEC-SDK-PK-01): eles enviam a chave de gestão do projeto a partir do app, o que o
+ADR-0017 D2 proíbe. Continuam funcionando, com um aviso em runtime; implemente a listagem/
+revogação no seu backend quando puder.
 
 ### Detecção de suporte
 

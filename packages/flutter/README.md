@@ -26,7 +26,7 @@ se `webFallbackUrl` estiver configurado.
 
 ```yaml
 dependencies:
-  native_passkey_flutter: ^0.1.0
+  native_passkey_flutter: ^0.2.0
 ```
 
 ### Android

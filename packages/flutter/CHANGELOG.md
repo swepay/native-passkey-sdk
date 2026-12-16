@@ -6,6 +6,8 @@ Segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Fixed
 - `NativePasskeyConfig.defaultApiBaseUrl` apontava para
   `https://api-passkey.swepay.com.br`, sem o base path `/passkey` que a API realmente usa, e

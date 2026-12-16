@@ -27,7 +27,7 @@ Dart `>=3.3.0 <4.0.0`, Flutter `>=3.19.0`.
 
 ```yaml
 dependencies:
-  native_passkey_flutter: ^0.1.2
+  native_passkey_flutter: ^0.2.0
 ```
 
 Depois, configure o [Android e o iOS](/flutter/setup).

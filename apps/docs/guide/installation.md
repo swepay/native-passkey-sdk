@@ -60,7 +60,7 @@ O core não tem dependências em runtime e é distribuído em ESM e CJS.
 ```yaml
 # pubspec.yaml
 dependencies:
-  native_passkey_flutter: ^0.1.2
+  native_passkey_flutter: ^0.2.0
 ```
 
 ```bash

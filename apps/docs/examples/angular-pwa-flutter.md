@@ -39,7 +39,7 @@ Flutter envia o assertionJwt ao seu backend e abre a tela inicial
 - Um `projectId` do NativePasskey
 - O Angular PWA publicado em HTTPS, no domínio do RP ID do projeto, com a
   origem cadastrada no projeto
-- Backend NativePasskey: `https://api-passkey.swepay.com.br`
+- Backend NativePasskey: `https://api-passkey.swepay.com.br/passkey`
 - Android e iOS configurados conforme [Setup Android/iOS](/flutter/setup)
 
 ## Passo 1: Instalação
@@ -116,7 +116,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(NativePasskeyService).configure({
         projectId: 'proj_xxx',
-        apiBaseUrl: 'https://api-passkey.swepay.com.br',
+        apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey',
       });
       inject(FlutterInitStore); // começa a ouvir o passkey_init
     }),

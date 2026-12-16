@@ -29,6 +29,11 @@
   See the README migration guide ("1.x → 2.0") for the server-to-server call your backend needs
   to add before upgrading.
 
+  - Fixed the default `apiBaseUrl` (`https://api-passkey.swepay.com.br`) in `PasskeyVerifier`,
+    which was missing the `/passkey` base path the API actually serves under and returned 404
+    for the JWKS endpoint. The default is now `https://api-passkey.swepay.com.br/passkey`. A
+    custom `apiBaseUrl` is used exactly as given, unaffected by this fix.
+
 ### Patch Changes
 
 - Updated dependencies [b71922b]

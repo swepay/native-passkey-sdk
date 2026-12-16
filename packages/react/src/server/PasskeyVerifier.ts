@@ -25,7 +25,7 @@ export class PasskeyVerifier {
   private readonly audience: string;
 
   constructor(config: { projectId: string; apiBaseUrl?: string; audience: string }) {
-    const base = config.apiBaseUrl ?? 'https://api-passkey.swepay.com.br';
+    const base = config.apiBaseUrl ?? 'https://api-passkey.swepay.com.br/passkey';
     this.jwks = createRemoteJWKSet(
       new URL(`${base}/v1/projects/${config.projectId}/.well-known/jwks.json`),
       { cooldownDuration: 300_000 }  // cache JWKS por 5 minutos

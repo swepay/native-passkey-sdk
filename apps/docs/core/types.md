@@ -26,7 +26,7 @@ Configuração do cliente.
 | Campo | Tipo | Obrigatório | Descrição |
 |-------|------|-------------|-----------|
 | `projectId` | `string` | ✅ | ID do projeto NativePasskey (ex.: `proj_abc123`) |
-| `apiBaseUrl` | `string` | ❌ | URL base da API. Padrão: `https://api-passkey.swepay.com.br` |
+| `apiBaseUrl` | `string` | ❌ | URL base da API. Padrão: `https://api-passkey.swepay.com.br/passkey` |
 
 ## `RegisterPasskeyOptions`
 

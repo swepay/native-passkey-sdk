@@ -16,7 +16,7 @@ Cria um cliente para um projeto.
 | Parâmetro | Tipo | Obrigatório | Descrição |
 |-----------|------|-------------|-----------|
 | `config.projectId` | `string` | ✅ | ID do projeto NativePasskey (ex.: `proj_abc123`) |
-| `config.apiBaseUrl` | `string` | ❌ | URL base da API. Padrão: `https://api-passkey.swepay.com.br` |
+| `config.apiBaseUrl` | `string` | ❌ | URL base da API. Padrão: `https://api-passkey.swepay.com.br/passkey` |
 
 Todas as chamadas vão para `{apiBaseUrl}/v1/projects/{projectId}/...`.
 
@@ -33,7 +33,7 @@ import { NativePasskeyClient } from '@swepay/native-passly-sdk';
 
 const client = new NativePasskeyClient({
   projectId: 'proj_abc123',
-  apiBaseUrl: 'https://api-passkey.swepay.com.br',
+  apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey',
 });
 ```
 

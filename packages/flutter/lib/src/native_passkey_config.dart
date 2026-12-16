@@ -9,7 +9,7 @@ class NativePasskeyConfig {
   });
 
   /// Host padrão da API NativePasskey (Swepay / NativeGuard).
-  static const String defaultApiBaseUrl = 'https://api-passkey.swepay.com.br';
+  static const String defaultApiBaseUrl = 'https://api-passkey.swepay.com.br/passkey';
 
   /// `projectId` do NativePasskey (ex.: `proj_abc123`).
   final String projectId;

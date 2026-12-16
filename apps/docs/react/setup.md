@@ -46,7 +46,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <PasskeyProvider
           config={{
             projectId: process.env.NEXT_PUBLIC_NPK_PROJECT_ID!,
-            apiBaseUrl: 'https://api-passkey.swepay.com.br',
+            apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey',
           }}
         >
           {children}

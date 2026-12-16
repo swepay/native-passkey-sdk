@@ -29,6 +29,12 @@
   See the README migration guide ("1.x → 2.0") for the server-to-server call your backend needs
   to add before upgrading.
 
+  - Fixed the default `apiBaseUrl` (`https://api-passkey.swepay.com.br`), inherited from
+    `@swepay/native-passly-sdk`, which was missing the `/passkey` base path the API actually
+    serves under and returned 404 for every request. The default is now
+    `https://api-passkey.swepay.com.br/passkey`. A custom `apiBaseUrl` is used exactly as given,
+    unaffected by this fix.
+
 ### Patch Changes
 
 - 618cc24: `NativePasskeyModule.forRoot(config)` agora configura o `NativePasskeyService`. Antes o módulo registrava

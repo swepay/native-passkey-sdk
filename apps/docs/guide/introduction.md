@@ -23,7 +23,7 @@ O usuário não digita senha. Ele só confirma a biometria.
 Toda cerimônia (registro ou autenticação) tem três etapas:
 
 1. **begin** — o SDK pede ao backend NativePasskey
-   (`https://api-passkey.swepay.com.br`) as opções da cerimônia e o challenge.
+   (`https://api-passkey.swepay.com.br/passkey`) as opções da cerimônia e o challenge.
 2. **cerimônia local** — o SDK chama o autenticador de plataforma
    (`navigator.credentials` na web; Credential Manager / ASAuthorization no Flutter).
 3. **finish** — o SDK envia o resultado ao backend, que valida a criptografia.

@@ -80,7 +80,7 @@ void main() {
       const config = NativePasskeyConfig(projectId: 'proj_x');
       expect(
         config.projectBaseUrl,
-        'https://api-passkey.swepay.com.br/v1/projects/proj_x',
+        'https://api-passkey.swepay.com.br/passkey/v1/projects/proj_x',
       );
     });
   });

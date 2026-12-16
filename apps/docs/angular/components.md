@@ -19,7 +19,7 @@ import { PasskeyButtonComponent } from '@swepay/native-passly-angular';
 | Input | Tipo | Obrigatório | Padrão | Descrição |
 |-------|------|-------------|--------|-----------|
 | `projectId` | `string` | ✅ | — | ID do projeto |
-| `apiBaseUrl` | `string` | ❌ | `https://api-passkey.swepay.com.br` | URL base da API |
+| `apiBaseUrl` | `string` | ❌ | `https://api-passkey.swepay.com.br/passkey` | URL base da API |
 | `mode` | `PasskeyButtonMode` (`'authenticate' \| 'register'`) | ❌ | `'authenticate'` | Operação executada no clique |
 | `label` | `string` | ❌ | `'Entrar com biometria'` | Texto do botão |
 | `externalUserId` | `string` | ❌ (✅ em `register`) | — | ID do usuário |

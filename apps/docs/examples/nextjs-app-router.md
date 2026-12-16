@@ -23,7 +23,7 @@ Quem não tem suporte a passkey vê o formulário de senha.
 - Uma aplicação Next.js 15 com App Router (`npx create-next-app@latest`)
 - Um `projectId` do NativePasskey e o valor de `aud` do JWT do projeto
 - A origem da aplicação (ex.: `http://localhost:3000`) cadastrada no projeto
-- Backend NativePasskey: `https://api-passkey.swepay.com.br`
+- Backend NativePasskey: `https://api-passkey.swepay.com.br/passkey`
 
 ## Passo 1: Instalação
 
@@ -58,7 +58,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <PasskeyProvider
           config={{
             projectId: process.env.NEXT_PUBLIC_NPK_PROJECT_ID!,
-            apiBaseUrl: 'https://api-passkey.swepay.com.br',
+            apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey',
           }}
         >
           {children}

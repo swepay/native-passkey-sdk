@@ -162,7 +162,7 @@ describe('NativePasskeyClient', () => {
       expect(result).toEqual({ ...finish, success: true });
       expect(fetchMock).toHaveBeenNthCalledWith(
         1,
-        `https://api-passkey.swepay.com.br/v1/projects/${projectId}/passkey/register/begin`,
+        `https://api-passkey.swepay.com.br/passkey/v1/projects/${projectId}/passkey/register/begin`,
         expect.objectContaining({ method: 'POST' })
       );
       const createOptions = createMock.mock.calls[0][0].publicKey;
@@ -318,7 +318,7 @@ describe('NativePasskeyClient', () => {
       expect(result).toEqual({ ...finish, success: true });
       expect(fetchMock).toHaveBeenNthCalledWith(
         1,
-        `https://api-passkey.swepay.com.br/v1/projects/${projectId}/passkey/recovery/biometric/registration-options`,
+        `https://api-passkey.swepay.com.br/passkey/v1/projects/${projectId}/passkey/recovery/biometric/registration-options`,
         expect.objectContaining({ method: 'POST' })
       );
       const beginBody = JSON.parse(fetchMock.mock.calls[0][1].body);
@@ -508,7 +508,7 @@ describe('NativePasskeyClient', () => {
       // Assert
       expect(result).toEqual(credentials);
       expect(fetchMock).toHaveBeenCalledWith(
-        `https://api-passkey.swepay.com.br/v1/projects/${projectId}/passkey/users/${externalUserId}/credentials`,
+        `https://api-passkey.swepay.com.br/passkey/v1/projects/${projectId}/passkey/users/${externalUserId}/credentials`,
         { headers: { 'X-NativePasskey-ApiKey': apiKey } }
       );
     });
@@ -550,7 +550,7 @@ describe('NativePasskeyClient', () => {
 
       // Assert
       expect(fetchMock).toHaveBeenCalledWith(
-        `https://api-passkey.swepay.com.br/v1/projects/${projectId}/passkey/users/${externalUserId}/credentials/${credentialId}`,
+        `https://api-passkey.swepay.com.br/passkey/v1/projects/${projectId}/passkey/users/${externalUserId}/credentials/${credentialId}`,
         { method: 'DELETE', headers: { 'X-NativePasskey-ApiKey': apiKey } }
       );
     });
@@ -569,7 +569,22 @@ describe('NativePasskeyClient', () => {
   // ── Configuração ──────────────────────────────────────────────────────────
 
   describe('constructor', () => {
-    it('usa apiBaseUrl customizado quando informado', async () => {
+    it('usa o host padrão com o base path /passkey quando apiBaseUrl não é informado', async () => {
+      // Arrange
+      const externalUserId = PasskeyFaker.externalUserId();
+      fetchMock.mockResolvedValueOnce(jsonResponse([]));
+
+      // Act
+      await client.listCredentials(externalUserId, 'key');
+
+      // Assert
+      expect(fetchMock).toHaveBeenCalledWith(
+        `https://api-passkey.swepay.com.br/passkey/v1/projects/${projectId}/passkey/users/${externalUserId}/credentials`,
+        expect.anything()
+      );
+    });
+
+    it('usa apiBaseUrl customizado quando informado, exatamente como veio (sem acrescentar /passkey)', async () => {
       // Arrange
       const customClient = new NativePasskeyClient({ projectId, apiBaseUrl: 'https://api-passkey-hml.swepay.com.br' });
       fetchMock.mockResolvedValueOnce(jsonResponse([]));

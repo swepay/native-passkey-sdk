@@ -6,6 +6,13 @@ Segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 
 ## [Unreleased]
 
+### Fixed
+- `NativePasskeyConfig.defaultApiBaseUrl` apontava para
+  `https://api-passkey.swepay.com.br`, sem o base path `/passkey` que a API realmente usa, e
+  retornava 404 em toda chamada. O default agora é
+  `https://api-passkey.swepay.com.br/passkey`. Um `apiBaseUrl` customizado continua sendo usado
+  exatamente como informado.
+
 ### Security
 - **BREAKING (SPEC-passkey-0004 Fase 1, SWP-73, ADR-0017):** `RegisterPasskeyOptions` ganha
   `ticket` (opcional). Projetos em `RegistrationMode.TicketRequired` (padrão para projetos

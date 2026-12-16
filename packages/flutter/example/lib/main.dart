@@ -35,7 +35,7 @@ class _HomePageState extends State<HomePage> {
   final NativePasskey _passkey = NativePasskey(
     const NativePasskeyConfig(
       projectId: 'proj_demo',
-      // Default: https://api-passkey.swepay.com.br
+      // Default: https://api-passkey.swepay.com.br/passkey
       webFallbackUrl: 'https://sso.swepay.com.br/passkey',
     ),
   );

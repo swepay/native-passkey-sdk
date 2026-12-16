@@ -7,7 +7,7 @@
 // chama o backend Passkey com a chave e devolve só o `ticketId` de uso único ao navegador.
 import { NextRequest, NextResponse } from 'next/server';
 
-const API_BASE_URL = process.env.NPK_API_URL ?? 'https://api-passkey.swepay.com.br';
+const API_BASE_URL = process.env.NPK_API_URL ?? 'https://api-passkey.swepay.com.br/passkey';
 const PROJECT_ID = process.env.NPK_PROJECT_ID;
 const MANAGEMENT_API_KEY = process.env.NPK_MANAGEMENT_API_KEY;
 

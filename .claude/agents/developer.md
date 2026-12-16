@@ -1,5 +1,5 @@
 ---
-name: Desenvolvedor NativePasskey
+name: developer
 description: >
   Use este agente para implementar código no native-passkey-sdk. Acione quando
   precisar: scaffoldar novos arquivos ou pacotes, implementar features descritas
@@ -14,6 +14,7 @@ tools:
   - Edit
   - Glob
   - Grep
+archetype: support-library
 ---
 
 > **Código limpo e revisão (ADR-0015 do workspace).** Vale sobre qualquer exemplo deste arquivo.

@@ -1,5 +1,12 @@
 # demo-nextjs
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [b71922b]
+  - @swepay/native-passly-react@2.0.0
+
 ## 0.0.3
 
 ### Patch Changes

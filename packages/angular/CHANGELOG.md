@@ -1,5 +1,12 @@
 # passkey-angular-workspace
 
+## 0.0.4
+
+### Patch Changes
+
+- Updated dependencies [b71922b]
+  - @swepay/native-passly-sdk@2.0.0
+
 ## 0.0.3
 
 ### Patch Changes

@@ -60,7 +60,7 @@ O core não tem dependências em runtime e é distribuído em ESM e CJS.
 ```yaml
 # pubspec.yaml
 dependencies:
-  native_passkey_flutter: ^0.1.2
+  native_passkey_flutter: ^0.2.0
 ```
 
 ```bash
@@ -73,7 +73,7 @@ Android e iOS (Digital Asset Links e Associated Domains) está em
 
 ## Host da API
 
-Todos os pacotes usam por padrão `https://api-passkey.swepay.com.br`. Só informe
+Todos os pacotes usam por padrão `https://api-passkey.swepay.com.br/passkey`. Só informe
 `apiBaseUrl` se a Swepay indicar outro ambiente para o seu projeto.
 
 ## Próximo passo

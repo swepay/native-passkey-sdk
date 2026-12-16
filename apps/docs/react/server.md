@@ -20,7 +20,7 @@ import { PasskeyVerifier, type PasskeyVerifyResult } from '@swepay/native-passly
 |-----------|------|-------------|-----------|
 | `projectId` | `string` | ✅ | ID do projeto NativePasskey |
 | `audience` | `string` | ✅ | Valor esperado na claim `aud` do JWT |
-| `apiBaseUrl` | `string` | ❌ | Padrão: `https://api-passkey.swepay.com.br` |
+| `apiBaseUrl` | `string` | ❌ | Padrão: `https://api-passkey.swepay.com.br/passkey` |
 
 A partir da configuração, o verifier usa:
 

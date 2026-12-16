@@ -1188,8 +1188,10 @@ final auth = await passkey.authenticate(context: context);
 ```
 
 > **Nota de host:** o default de `apiBaseUrl` em todos os pacotes (core/angular/react/flutter)
-> é `https://api-passkey.swepay.com.br` (host real do backend Passkey da Swepay).
-> O valor legado `https://api-passkey.swepay.com.br` foi removido.
+> é `https://api-passkey.swepay.com.br/passkey` (host real do backend Passkey da Swepay; a API
+> só atende sob o base path `/passkey`, ex.: `/passkey/v1/projects/{id}/passkey/register/begin`).
+> O valor legado `https://api-passkey.swepay.com.br` (sem `/passkey`) dava 404 em produção e foi
+> corrigido na versão 2.0.0.
 
 ---
 

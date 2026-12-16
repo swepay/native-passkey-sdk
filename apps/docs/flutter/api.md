@@ -22,13 +22,13 @@ const NativePasskeyConfig({
 | Campo | Tipo | Padrão | Descrição |
 |-------|------|--------|-----------|
 | `projectId` | `String` | — | ID do projeto NativePasskey |
-| `apiBaseUrl` | `String` | `https://api-passkey.swepay.com.br` | URL base da API |
+| `apiBaseUrl` | `String` | `https://api-passkey.swepay.com.br/passkey` | URL base da API |
 | `webFallbackUrl` | `String?` | `null` | URL do app web usado no [fallback WebView](/flutter/webview-fallback) |
 | `preferNative` | `bool` | `true` | Tenta a cerimônia nativa antes do WebView. Com `false`, register/authenticate vão direto para o WebView |
 
 | Membro | Descrição |
 |--------|-----------|
-| `static const defaultApiBaseUrl` | `'https://api-passkey.swepay.com.br'` |
+| `static const defaultApiBaseUrl` | `'https://api-passkey.swepay.com.br/passkey'` |
 | `projectBaseUrl` (getter) | `{apiBaseUrl}/v1/projects/{projectId}` |
 
 ## `NativePasskey`

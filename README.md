@@ -185,7 +185,7 @@ import { NativePasskeyModule } from '@swepay/native-passly-angular';
   imports: [
     NativePasskeyModule.forRoot({
       projectId: 'proj_abc123',
-      apiBaseUrl: 'https://api-passkey.swepay.com.br'
+      apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey'
     })
   ]
 })
@@ -257,7 +257,7 @@ import 'package:native_passkey_flutter/native_passkey_flutter.dart';
 final passkey = NativePasskey(
   const NativePasskeyConfig(
     projectId: 'proj_abc123',
-    // Default: https://api-passkey.swepay.com.br
+    // Default: https://api-passkey.swepay.com.br/passkey
     webFallbackUrl: 'https://sso.swepay.com.br/passkey', // opcional
   ),
 );
@@ -383,7 +383,7 @@ adapte à sua stack):
 // Seu backend — nunca o navegador. A chave de gestão (`NPK_MANAGEMENT_API_KEY`) fica só aqui.
 async function issueRegistrationTicket(sessionExternalUserId: string): Promise<string> {
   const res = await fetch(
-    `${process.env.NPK_API_URL ?? 'https://api-passkey.swepay.com.br'}/v1/projects/${process.env.NPK_PROJECT_ID}/passkey/registration-tickets`,
+    `${process.env.NPK_API_URL ?? 'https://api-passkey.swepay.com.br/passkey'}/v1/projects/${process.env.NPK_PROJECT_ID}/passkey/registration-tickets`,
     {
       method: 'POST',
       headers: {
@@ -534,12 +534,12 @@ class NativePasskeyClient {
 ```env
 # Cliente (public)
 NEXT_PUBLIC_NPK_PROJECT_ID=proj_abc123
-NEXT_PUBLIC_NPK_API_URL=https://api-passkey.swepay.com.br
+NEXT_PUBLIC_NPK_API_URL=https://api-passkey.swepay.com.br/passkey
 NEXT_PUBLIC_APP_URL=https://meuapp.com
 
 # Servidor (privado)
 NPK_PROJECT_ID=proj_abc123
-NPK_API_URL=https://api-passkey.swepay.com.br
+NPK_API_URL=https://api-passkey.swepay.com.br/passkey
 SESSION_SECRET=<chave-secreta-32-bytes>
 # Chave de gestão do projeto (SPEC-passkey-0004) — SÓ no servidor, NUNCA com prefixo
 # NEXT_PUBLIC_*. Usada para emitir o ticket de registro de uso único. Ver "Migração 1.x → 2.0".

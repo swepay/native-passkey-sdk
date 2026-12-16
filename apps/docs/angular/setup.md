@@ -39,7 +39,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(NativePasskeyService).configure({
         projectId: 'proj_xxx',
-        apiBaseUrl: 'https://api-passkey.swepay.com.br',
+        apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey',
       });
     }),
   ],

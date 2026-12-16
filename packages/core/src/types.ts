@@ -3,7 +3,7 @@
 export interface NativePasskeyConfig {
   /** projectId do NativePasskey (ex: "proj_abc123") */
   projectId: string;
-  /** URL base da API. Default: "https://api-passkey.swepay.com.br" */
+  /** URL base da API. Default: "https://api-passkey.swepay.com.br/passkey" */
   apiBaseUrl?: string;
 }
 

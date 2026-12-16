@@ -26,7 +26,7 @@ se `webFallbackUrl` estiver configurado.
 
 ```yaml
 dependencies:
-  native_passkey_flutter: ^0.1.0
+  native_passkey_flutter: ^0.2.0
 ```
 
 ### Android
@@ -47,7 +47,7 @@ import 'package:native_passkey_flutter/native_passkey_flutter.dart';
 final passkey = NativePasskey(
   const NativePasskeyConfig(
     projectId: 'proj_abc123',
-    // Default: https://api-passkey.swepay.com.br
+    // Default: https://api-passkey.swepay.com.br/passkey
     webFallbackUrl: 'https://sso.swepay.com.br/passkey', // opcional
   ),
 );

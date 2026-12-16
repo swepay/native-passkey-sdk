@@ -56,7 +56,7 @@ export class NativePasskeyClient {
 
   constructor(config: NativePasskeyConfig) {
     this.projectId = config.projectId;
-    this.baseUrl = `${config.apiBaseUrl ?? 'https://api-passkey.swepay.com.br'}/v1/projects/${config.projectId}`;
+    this.baseUrl = `${config.apiBaseUrl ?? 'https://api-passkey.swepay.com.br/passkey'}/v1/projects/${config.projectId}`;
   }
 
   /** Detecta suporte biométrico no dispositivo atual. SSR-safe. */

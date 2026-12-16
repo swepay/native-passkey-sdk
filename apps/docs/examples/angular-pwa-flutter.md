@@ -39,7 +39,7 @@ Flutter envia o assertionJwt ao seu backend e abre a tela inicial
 - Um `projectId` do NativePasskey
 - O Angular PWA publicado em HTTPS, no domínio do RP ID do projeto, com a
   origem cadastrada no projeto
-- Backend NativePasskey: `https://api-passkey.swepay.com.br`
+- Backend NativePasskey: `https://api-passkey.swepay.com.br/passkey`
 - Android e iOS configurados conforme [Setup Android/iOS](/flutter/setup)
 
 ## Passo 1: Instalação
@@ -60,7 +60,7 @@ pnpm add @swepay/native-passly-angular @swepay/native-passly-sdk
 dependencies:
   flutter:
     sdk: flutter
-  native_passkey_flutter: ^0.1.2
+  native_passkey_flutter: ^0.2.0
   http: ^1.2.0
 ```
 
@@ -80,6 +80,7 @@ export interface PasskeyInitPayload {
   externalUserId?: string;
   userDisplayName?: string;
   deviceName?: string;
+  registrationTicket?: string;
 }
 
 // `passkey_init` não faz parte do tipo FlutterBridgeMessage['type'].
@@ -116,7 +117,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(NativePasskeyService).configure({
         projectId: 'proj_xxx',
-        apiBaseUrl: 'https://api-passkey.swepay.com.br',
+        apiBaseUrl: 'https://api-passkey.swepay.com.br/passkey',
       });
       inject(FlutterInitStore); // começa a ouvir o passkey_init
     }),
@@ -206,6 +207,7 @@ export class PasskeyPageComponent {
         externalUserId: init.externalUserId,
         userDisplayName: init.userDisplayName,
         deviceName: init.deviceName,
+        ticket: init.registrationTicket,
       });
       if (!result.success) this.errorCode.set(result.error?.code ?? 'unknown_error');
     });
@@ -350,15 +352,32 @@ class HomeScreen extends StatelessWidget {
 
 ### Registro a partir do Flutter
 
-O registro segue o mesmo caminho. No fallback, o `passkey_init` leva
-`mode: register` e os dados do usuário para a página Angular:
+Peça o ticket de registro ao **seu** backend, com o usuário já autenticado, e
+repasse-o ao SDK. O ticket vale 5 minutos e serve para um único cadastro. A chave
+de gestão fica só no backend, nunca no app nem no PWA. O exemplo do backend está na
+seção "Migração 1.x → 2.0" do README.
+
+No fallback, o `passkey_init` leva `mode: register`, os dados do usuário e o
+`registrationTicket` para a página Angular:
 
 ```dart
+final ticketResponse = await http.post(
+  Uri.parse('https://app.exemplo.com.br/api/passkey/registration-ticket'),
+  headers: {'Authorization': 'Bearer $sessionToken'},
+);
+if (ticketResponse.statusCode != 200) {
+  throw Exception('Não foi possível obter o ticket de registro');
+}
+final ticket =
+    (jsonDecode(ticketResponse.body) as Map<String, dynamic>)['ticketId']
+        as String;
+
 final result = await _passkey.register(
-  const RegisterPasskeyOptions(
+  RegisterPasskeyOptions(
     externalUserId: 'user_123',
     userDisplayName: 'Ada Lovelace',
     deviceName: 'Celular da Ada',
+    ticket: ticket,
   ),
   context: context,
 );
